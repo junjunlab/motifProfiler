@@ -7,7 +7,7 @@
 readBED(file, ...)
 }
 \arguments{
-\item{file}{Path to a BED file.}
+\item{file}{Path to a BED file, optionally gzip-compressed (`.bed.gz`).}
 
 \item{...}{Additional arguments passed to [utils::read.delim()].}
 }

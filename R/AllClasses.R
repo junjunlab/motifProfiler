@@ -233,6 +233,71 @@ MotifProfilerResult <- function(deNovo = new("MotifList"),
       version = "0.0.1")
 }
 
+#' Class "MotifProfilerResultList"
+#'
+#' A named collection of [MotifProfilerResult] objects, returned by
+#' [findMotifsGenome()] when several region files are supplied.  Each element
+#' is the complete result for one input file and is written to its own
+#' sub-directory of `outdir`.
+#'
+#' @slot results Named list of [MotifProfilerResult] objects.
+#' @slot names Sample names, derived from the input file names.
+#' @slot files Input BED file paths.
+#' @slot outdirs Per-sample output directories.
+#' @slot call The originating call.
+#' @export
+setClass(
+  "MotifProfilerResultList",
+  slots = c(
+    results = "list",
+    names = "character",
+    files = "character",
+    outdirs = "character",
+    call = "ANY"
+  ),
+  prototype = list(
+    results = list(),
+    names = character(),
+    files = character(),
+    outdirs = character(),
+    call = NULL
+  ),
+  validity = function(object) {
+    if (length(object@results) &&
+        !all(vapply(object@results, function(r) is(r, "MotifProfilerResult"),
+                    logical(1)))) {
+      return("all `results` must be MotifProfilerResult objects")
+    }
+    if (length(object@names) &&
+        length(object@names) != length(object@results)) {
+      return("`names` must have one entry per result")
+    }
+    TRUE
+  }
+)
+
+#' @param results A list of [MotifProfilerResult] objects.
+#' @param names Sample names; defaults to `sample1`, `sample2`, ...
+#' @param files Input BED file paths.
+#' @param outdirs Per-sample output directories.
+#' @param call The originating call.
+#' @param object A `MotifProfilerResultList` object.
+#' @param x A `MotifProfilerResultList` object.
+#' @param i Index (numeric or name).
+#' @param j Missing.
+#' @param ... Ignored.
+#' @rdname MotifProfilerResultList-class
+#' @export
+MotifProfilerResultList <- function(results = list(), names = NULL,
+                                    files = character(),
+                                    outdirs = character(), call = NULL) {
+  if (!length(names)) names <- sprintf("sample%d", seq_along(results))
+  new("MotifProfilerResultList",
+      results = results, names = as.character(names),
+      files = as.character(files), outdirs = as.character(outdirs),
+      call = call)
+}
+
 #' @rdname Motif-class
 setMethod("show", "Motif", function(object) {
   cat(sprintf("<Motif> %s  [%s]\n", object@name, object@source))
@@ -301,6 +366,52 @@ setMethod("summary", "MotifProfilerResult", function(object, ...) {
   )
 })
 
+#' @rdname MotifProfilerResultList-class
+setMethod("show", "MotifProfilerResultList", function(object) {
+  cat(sprintf("<MotifProfilerResultList> %d result(s)\n",
+              length(object@results)))
+  for (i in seq_along(object@results)) {
+    r <- object@results[[i]]
+    cat(sprintf("  [%d] %-20s de novo=%d known=%d\n",
+                i, object@names[i], length(r@deNovo), nrow(r@enrichment)))
+    if (!is.na(object@outdirs[i])) cat(sprintf("      %s\n", object@outdirs[i]))
+  }
+  invisible(object)
+})
+
+#' @rdname MotifProfilerResultList-class
+setMethod("length", "MotifProfilerResultList",
+          function(x) length(x@results))
+
+#' @rdname MotifProfilerResultList-class
+setMethod("[[",
+          signature(x = "MotifProfilerResultList", i = "ANY", j = "missing"),
+          function(x, i, j, ...) {
+            if (is.character(i)) i <- match(i, x@names)
+            if (length(i) != 1L || is.na(i) || i < 1L ||
+                i > length(x@results)) {
+              return(NULL)
+            }
+            x@results[[i]]
+          })
+
+#' @rdname MotifProfilerResultList-class
+setMethod("names", "MotifProfilerResultList", function(x) x@names)
+
+#' @rdname MotifProfilerResultList-class
+setMethod("summary", "MotifProfilerResultList", function(object, ...) {
+  out <- lapply(object@results, summary)
+  names(out) <- object@names
+  out
+})
+
+# Apply a per-result extractor and keep the sample names.
+.namedResults <- function(x, fun) {
+  out <- lapply(x@results, fun)
+  names(out) <- x@names
+  out
+}
+
 #' Extract the PWM of a motif
 #' @param x A [Motif] or [MotifList].
 #' @param ... Unused.
@@ -339,11 +450,21 @@ setGeneric("motifSites", function(x, ...) standardGeneric("motifSites"))
 setMethod("motifSites", "Motif", function(x, ...) x@sites)
 
 #' Accessors for a MotifProfilerResult
-#' @param x A [MotifProfilerResult].
+#'
+#' These accessors also accept a [MotifProfilerResultList].  In that case
+#' `deNovoMotifs()`, `knownMotifs()` and the other slot extractors return a
+#' named list with one element per input file, while `enrichmentTable()`
+#' row-binds the known-motif tables and adds a `sample` column.
+#'
+#' @param x A [MotifProfilerResult] or [MotifProfilerResultList].
 #' @param ... Unused.
-#' @return The requested slot.
+#' @return The requested slot, or a named list of slots for a
+#'   [MotifProfilerResultList].
 #' @export
 deNovoMotifs <- function(x, ...) {
+  if (is(x, "MotifProfilerResultList")) {
+    return(.namedResults(x, function(r) r@deNovo))
+  }
   stopifnot(is(x, "MotifProfilerResult"))
   x@deNovo
 }
@@ -351,6 +472,9 @@ deNovoMotifs <- function(x, ...) {
 #' @rdname deNovoMotifs
 #' @export
 knownMotifs <- function(x, ...) {
+  if (is(x, "MotifProfilerResultList")) {
+    return(.namedResults(x, function(r) r@known))
+  }
   stopifnot(is(x, "MotifProfilerResult"))
   x@known
 }
@@ -358,13 +482,44 @@ knownMotifs <- function(x, ...) {
 #' @rdname deNovoMotifs
 #' @export
 enrichmentTable <- function(x, ...) {
+  if (is(x, "MotifProfilerResultList")) {
+    tabs <- lapply(seq_along(x@results), function(i) {
+      tab <- x@results[[i]]@enrichment
+      if (!nrow(tab)) return(NULL)
+      tab$sample <- x@names[i]
+      tab
+    })
+    tabs <- Filter(Negate(is.null), tabs)
+    if (!length(tabs)) {
+      return(data.frame(
+        sample = character(), motif = character(), consensus = character(),
+        p.value = numeric(), logP = numeric(), fold = numeric(),
+        targetHits = integer(), targetPercent = numeric(),
+        backgroundHits = integer(), backgroundPercent = numeric(),
+        fdr = numeric(), stringsAsFactors = FALSE
+      ))
+    }
+    out <- do.call(rbind, tabs)
+    rownames(out) <- NULL
+    return(out[, c("sample", setdiff(names(out), "sample")), drop = FALSE])
+  }
   stopifnot(is(x, "MotifProfilerResult"))
   x@enrichment
 }
 
 #' @rdname deNovoMotifs
 #' @export
+resultList <- function(x, ...) {
+  stopifnot(is(x, "MotifProfilerResultList"))
+  x@results
+}
+
+#' @rdname deNovoMotifs
+#' @export
 resultSequences <- function(x, ...) {
+  if (is(x, "MotifProfilerResultList")) {
+    return(.namedResults(x, function(r) r@target$seqs))
+  }
   stopifnot(is(x, "MotifProfilerResult"))
   x@target$seqs
 }
@@ -372,6 +527,9 @@ resultSequences <- function(x, ...) {
 #' @rdname deNovoMotifs
 #' @export
 resultRegions <- function(x, ...) {
+  if (is(x, "MotifProfilerResultList")) {
+    return(.namedResults(x, function(r) r@target$regions))
+  }
   stopifnot(is(x, "MotifProfilerResult"))
   x@target$regions
 }
@@ -379,6 +537,9 @@ resultRegions <- function(x, ...) {
 #' @rdname deNovoMotifs
 #' @export
 resultBackground <- function(x, ...) {
+  if (is(x, "MotifProfilerResultList")) {
+    return(.namedResults(x, function(r) r@background$seqs))
+  }
   stopifnot(is(x, "MotifProfilerResult"))
   x@background$seqs
 }
@@ -386,6 +547,9 @@ resultBackground <- function(x, ...) {
 #' @rdname deNovoMotifs
 #' @export
 resultParameters <- function(x, ...) {
+  if (is(x, "MotifProfilerResultList")) {
+    return(.namedResults(x, function(r) r@parameters))
+  }
   stopifnot(is(x, "MotifProfilerResult"))
   x@parameters
 }

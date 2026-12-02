@@ -42,26 +42,51 @@ as_ggseqlogo <- function(motif, ...) {
 
 #' Tabulate motifs
 #'
-#' @param motifs A [MotifList].
+#' @param motifs A [MotifList], a [MotifProfilerResult], or a
+#'   [MotifProfilerResultList].
 #' @param ... Unused.
-#' @return A data frame with one row per motif.
+#' @return A data frame with one row per motif.  For a
+#'   [MotifProfilerResultList] the tables are row-bound and a `sample` column
+#'   identifies the input.
 #' @export
 motifTable <- function(motifs, ...) {
+  if (is(motifs, "MotifProfilerResultList")) {
+    tabs <- lapply(seq_along(motifs@results), function(i) {
+      tab <- motifTable(motifs@results[[i]])
+      tab$sample <- motifs@names[i]
+      tab
+    })
+    if (!length(tabs)) {
+      return(data.frame(
+        sample = character(), source = character(), name = character(),
+        consensus = character(), logP = numeric(), fold = numeric(),
+        stringsAsFactors = FALSE
+      ))
+    }
+    out <- do.call(rbind, tabs)
+    rownames(out) <- NULL
+    return(out[, c("sample", setdiff(names(out), "sample")), drop = FALSE])
+  }
   if (is(motifs, "MotifProfilerResult")) {
-    return(rbind(
-      data.frame(source = "de novo",
-                 name = vapply(motifs@deNovo, function(m) m@name, character(1)),
-                 consensus = vapply(motifs@deNovo, function(m) m@consensus, character(1)),
-                 logP = vapply(motifs@deNovo, function(m) m@logP, numeric(1)),
-                 fold = vapply(motifs@deNovo, function(m) m@fold, numeric(1)),
-                 stringsAsFactors = FALSE),
-      data.frame(source = "known",
-                 name = motifs@enrichment$motif,
-                 consensus = motifs@enrichment$consensus,
-                 logP = motifs@enrichment$logP,
-                 fold = motifs@enrichment$fold,
-                 stringsAsFactors = FALSE)
-    ))
+    dn <- motifs@deNovo
+    kn <- motifs@enrichment
+    dnTab <- data.frame(
+      source = rep("de novo", length(dn)),
+      name = vapply(dn, function(m) m@name, character(1)),
+      consensus = vapply(dn, function(m) m@consensus, character(1)),
+      logP = vapply(dn, function(m) m@logP, numeric(1)),
+      fold = vapply(dn, function(m) m@fold, numeric(1)),
+      stringsAsFactors = FALSE
+    )
+    knTab <- data.frame(
+      source = rep("known", nrow(kn)),
+      name = kn$motif,
+      consensus = kn$consensus,
+      logP = kn$logP,
+      fold = kn$fold,
+      stringsAsFactors = FALSE
+    )
+    return(rbind(dnTab, knTab))
   }
   if (!is(motifs, "MotifList")) motifs <- MotifList(motifs)
   data.frame(

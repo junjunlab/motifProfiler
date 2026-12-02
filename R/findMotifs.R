@@ -24,6 +24,57 @@
   db
 }
 
+# TRUE when `regions` describes several independent BED files rather than one
+# region set.
+.isMultiRegionInput <- function(x) {
+  is.character(x) && length(x) > 1L
+}
+
+# Analyse each BED file separately, writing one sub-directory per file and
+# returning the results together as a MotifProfilerResultList.
+.findMotifsGenomeMulti <- function(regions, outdir, call, env) {
+  if (!is.character(regions) || length(regions) < 2L) {
+    stop("Several region files must be supplied as a character vector",
+         call. = FALSE)
+  }
+  is_bed <- grepl("\\.bed(\\.gz)?$", regions, ignore.case = TRUE)
+  if (any(!is_bed)) {
+    stop("Only BED files (.bed or .bed.gz) are supported when several region ",
+         "files are supplied; not: ",
+         paste(regions[!is_bed], collapse = ", "), call. = FALSE)
+  }
+  missing <- regions[!file.exists(regions)]
+  if (length(missing)) {
+    stop("BED file(s) not found: ", paste(missing, collapse = ", "),
+         call. = FALSE)
+  }
+  bad_dir <- regions[dir.exists(regions)]
+  if (length(bad_dir)) {
+    stop("BED path is a directory, not a file: ",
+         paste(bad_dir, collapse = ", "), call. = FALSE)
+  }
+
+  labels <- basename(regions)
+  labels <- sub("\\.gz$", "", labels, ignore.case = TRUE)
+  labels <- sub("\\.bed$", "", labels, ignore.case = TRUE)
+  labels <- make.unique(.safeName(labels))
+  outdirs <- file.path(outdir, labels)
+
+  results <- vector("list", length(regions))
+  for (i in seq_along(regions)) {
+    cl <- call
+    cl$regions <- regions[i]
+    cl$outdir <- outdirs[i]
+    results[[i]] <- eval(cl, envir = env)
+  }
+  names(results) <- labels
+
+  MotifProfilerResultList(
+    results = results, names = labels, files = regions,
+    outdirs = outdirs, call = call
+  )
+}
+
 #' Find motifs in genomic regions (HOMER `findMotifsGenome.pl`)
 #'
 #' This is the main entry point.  It accepts BED files, GTF/GFF annotations,
@@ -31,7 +82,10 @@
 #' motif enrichment against a genome background.
 #'
 #' @param regions BED/GTF/GFF path, `GRanges`, or data frame with `seqnames`,
-#'   `start`, `end` (1-based).
+#'   `start`, `end` (1-based).  A character vector of several `.bed` or
+#'   `.bed.gz` files is
+#'   also accepted; each file is then analysed independently and written to
+#'   its own sub-directory of `outdir`.
 #' @param genome Genome name/path (FASTA), a character vector of FASTA paths,
 #'   a \code{BSgenome} object (e.g. \code{BSgenome.Hsapiens.UCSC.hg38}), or an
 #'   in-memory sequence vector.  A `.fai` index is created automatically
@@ -57,7 +111,11 @@
 #' @param norevopp Do not search the reverse strand (HOMER `-norevopp`).
 #' @param nomotif Skip de novo discovery (HOMER `-nomotif`).
 #' @param noknown Skip known motif enrichment (HOMER `-noknown`).
-#' @param rna Use the RNA motif database and disable reverse-complement search.
+#' @param rna Use the RNA motif database and disable reverse-complement
+#'   search.  If the input has a valid `+`/`-` strand column and `orient` is
+#'   not supplied, minus-strand regions are oriented automatically; if the
+#'   input has no valid strand, both strands are scanned unless `norevopp`
+#'   was set explicitly.
 #' @param mknown Custom known-motif file (HOMER `-mknown`).
 #' @param mcheck Only test motifs whose names match these patterns.
 #' @param motifDb A [MotifList] to use instead of `mknown` (programmatic use).
@@ -67,7 +125,9 @@
 #' @param dumpFasta Write `target.fa` and `background.fa`.
 #' @param allowTargetOverlaps Allow background regions to overlap targets.
 #' @param allowBgOverlaps Allow background regions to overlap each other.
-#' @param orient Reverse-complement minus-strand regions (used for promoters).
+#' @param orient Reverse-complement minus-strand regions.  In RNA mode,
+#'   when this argument is omitted and the input carries a valid `+`/`-`
+#'   strand column, it defaults to `TRUE`; otherwise it defaults to `FALSE`.
 #' @param minSites Minimum number of target sequences with a site.
 #' @param seedLogP Seed enrichment log10 p-value threshold.
 #' @param hitRate Fallback background hit rate used to set a motif threshold
@@ -81,8 +141,17 @@
 #'   `"hypergeometric"`.
 #' @param seed Random seed.
 #' @param verbose Print progress messages.
-#' @param ... Additional arguments (ignored).
-#' @return A [MotifProfilerResult].
+#' @param ... Additional arguments, forwarded to each per-input analysis when
+#'   several region inputs are supplied.
+#' @details When `regions` is a character vector of several `.bed`/`.bed.gz`
+#'   files, each file is analysed as an independent experiment: the output of file `i` goes
+#'   to `file.path(outdir, label_i)`, where `label_i` is the file name without
+#'   its extension (made unique when two files share a name).  The per-file
+#'   results are returned together as a [MotifProfilerResultList].  Only BED
+#'   files are accepted in this multi-file mode; GTF/GFF, FASTA, `GRanges` and
+#'   data frames remain available as a single input.
+#' @return A [MotifProfilerResult], or a [MotifProfilerResultList] when several
+#'   region inputs are supplied.
 #' @export
 findMotifsGenome <- function(regions, genome, outdir = "motifProfiler_output",
                              size = 200, len = c(8, 10, 12), S = 25, mis = 2,
@@ -100,7 +169,18 @@ findMotifsGenome <- function(regions, genome, outdir = "motifProfiler_output",
                              scoring = c("binomial", "hypergeometric"), ...) {
   bg <- match.arg(bg)
   scoring <- match.arg(scoring)
+  orient_missing <- missing(orient)
+  norevopp_missing <- missing(norevopp)
   call <- match.call()
+  if (.isMultiRegionInput(regions)) {
+    return(.findMotifsGenomeMulti(regions, outdir, call,
+                                  env = parent.frame()))
+  }
+  if (is.list(regions) && !is.data.frame(regions) &&
+      !is(regions, "GRanges")) {
+    stop("Pass several BED files as a character vector, e.g. ",
+         "c(\"a.bed\", \"b.bed\")", call. = FALSE)
+  }
   if (rna) {
     norevopp <- TRUE
     if (is.null(mknown) && is.null(motifDb)) mknown <- motifDatabase(rna = TRUE)
@@ -111,6 +191,18 @@ findMotifsGenome <- function(regions, genome, outdir = "motifProfiler_output",
   }
   regions <- asRegions(regions)
   if (!length(regions)) stop("No regions supplied", call. = FALSE)
+  if (rna && orient_missing) {
+    st <- as.character(GenomicRanges::strand(regions))
+    if (any(st %in% c("+", "-"))) {
+      orient <- TRUE
+      .motifMsg("RNA mode: using BED +/- strand to orient regions",
+                verbose = verbose)
+    } else if (norevopp_missing) {
+      norevopp <- FALSE
+      .motifMsg("RNA mode: no valid +/- strand; scanning both strands",
+                verbose = verbose)
+    }
+  }
   regions <- .resizeRegions(regions, size)
   regions$name <- .regionNames(regions)
   if (verbose) {

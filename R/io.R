@@ -4,14 +4,20 @@
 #' 1-based inclusive coordinates, matching `GRanges` and HOMER's internal
 #' representation.
 #'
-#' @param file Path to a BED file.
+#' @param file Path to a BED file, optionally gzip-compressed (`.bed.gz`).
 #' @param ... Additional arguments passed to [utils::read.delim()].
 #' @return A data frame with columns `seqnames`, `start`, `end`, `name`,
 #'   `score`, `strand` and any extra BED columns.
 #' @export
 readBED <- function(file, ...) {
   if (!file.exists(file)) stop("BED file not found: ", file, call. = FALSE)
-  lines <- readLines(file, warn = FALSE)
+  if (grepl("\\.gz$", file, ignore.case = TRUE)) {
+    con <- gzfile(file, "rt")
+    on.exit(close(con), add = TRUE)
+    lines <- readLines(con, warn = FALSE)
+  } else {
+    lines <- readLines(file, warn = FALSE)
+  }
   lines <- lines[nzchar(lines) & !grepl("^(#|track|browser)", lines)]
   if (!length(lines)) stop("BED file is empty: ", file, call. = FALSE)
   header <- NULL

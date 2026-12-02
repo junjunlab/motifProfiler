@@ -20,9 +20,9 @@ equivalents of `findMotifsGenome.pl` and `findMotifs.pl`:
   aware);
 * **known-motif enrichment** against HOMER-format motif libraries
   (1,049 motifs bundled from HOMER's `known.motifs`, optional RNA library);
-* **flexible input**: BED, GTF/GFF (genes or transcripts), FASTA,
-  `DNAStringSet`, `GRanges`, or a `BSgenome` object; promoter windows can be
-  built directly from an annotation;
+* **flexible input**: one BED/GTF/GFF file, FASTA, `DNAStringSet`, `GRanges`,
+  or a `BSgenome` object, or several BED files (plain or `.bed.gz`) analysed side by side;
+  promoter windows can be built directly from an annotation;
   automatic `chr1` vs `1` seqname harmonisation for Ensembl genomes;
 * **R-native results and plots**: S4 `Motif`, `MotifList`, and
   `MotifProfilerResult` objects, ggplot2 sequence logos, enrichment bars,
@@ -103,6 +103,35 @@ findMotifsGenome(POU5F1_peaks, "hg38.fa", outdir = "pou5f1_motifs")
 
 Raw files live under `inst/extdata/peaks/` and can be located with
 `system.file("extdata", "peaks", package = "motifProfiler")`.
+
+## Multiple BED files
+
+Pass several `.bed` or `.bed.gz` files as a character vector.  Each file is analysed as an
+independent experiment, written to its own sub-directory of `outdir`, and
+returned together as a `MotifProfilerResultList`:
+
+```r
+files <- c("rep1.bed", "rep2.bed", "rep3.bed")
+
+res <- findMotifsGenome(files, genome = "genome.fa", outdir = "multi_motifs")
+
+res                   # <MotifProfilerResultList> 3 result(s)
+names(res)            # "rep1" "rep2" "rep3"
+res[["rep2"]]         # a normal MotifProfilerResult
+resultList(res)       # named list of all results
+enrichmentTable(res)  # known-motif tables, row-bound with a `sample` column
+deNovoMotifs(res)     # named list of MotifList objects
+
+# multi_motifs/
+#   rep1/  knownResults.txt, homerResults/, motifProfiler_result.rds, ...
+#   rep2/
+#   rep3/
+```
+
+The folder name is the input file name without its extension; duplicates are
+made unique (`peaks`, `peaks.1`).  Only BED files are accepted in multi-file
+mode; GTF/GFF, FASTA, `GRanges` and data frames remain available as a single
+input.
 
 ## Quick start
 
@@ -241,3 +270,25 @@ as_ggseqlogo(m)                        # ggseqlogo::ggseqlogo
 
 GPL-3, following HOMER. The bundled motif libraries come from HOMER
 (v5.1) and retain their original attribution.
+
+## Stranded BED input and RNA mode
+
+`readBED()` keeps the BED strand column (column 6). By default
+`findMotifsGenome(orient = FALSE)` extracts the genomic forward sequence; motif
+scanning itself still searches both strands.
+
+With `rna = TRUE`, if the input has a valid `+`/`-` strand column and `orient`
+is not supplied, minus-strand regions are reverse-complemented automatically
+so the motif is reported in the transcript direction. If there is no valid
+strand column (or the values are `.`/invalid), both strands are scanned, unless
+`norevopp = TRUE` was set explicitly:
+
+```r
+res <- findMotifsGenome(
+  "m6a_peaks.bed", "genome.fa",
+  rna = TRUE              # orient if +/- strands exist; else both strands
+)
+```
+
+Pass `orient = FALSE` explicitly to keep genomic-forward sequences, or
+`orient = TRUE` in DNA mode to force transcript-oriented extraction.

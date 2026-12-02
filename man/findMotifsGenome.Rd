@@ -47,7 +47,10 @@ findMotifsGenome(
 }
 \arguments{
 \item{regions}{BED/GTF/GFF path, `GRanges`, or data frame with `seqnames`,
-`start`, `end` (1-based).}
+`start`, `end` (1-based).  A character vector of several `.bed` or
+`.bed.gz` files is
+also accepted; each file is then analysed independently and written to
+its own sub-directory of `outdir`.}
 
 \item{genome}{Genome name/path (FASTA), a character vector of FASTA paths,
 a \code{BSgenome} object (e.g. \code{BSgenome.Hsapiens.UCSC.hg38}), or an
@@ -90,7 +93,11 @@ sequences to the target (HOMER `-ikmer`; `0` disables matching).}
 
 \item{noknown}{Skip known motif enrichment (HOMER `-noknown`).}
 
-\item{rna}{Use the RNA motif database and disable reverse-complement search.}
+\item{rna}{Use the RNA motif database and disable reverse-complement
+search.  If the input has a valid `+`/`-` strand column and `orient` is
+not supplied, minus-strand regions are oriented automatically; if the
+input has no valid strand, both strands are scanned unless `norevopp`
+was set explicitly.}
 
 \item{mknown}{Custom known-motif file (HOMER `-mknown`).}
 
@@ -110,7 +117,9 @@ sequences to the target (HOMER `-ikmer`; `0` disables matching).}
 
 \item{allowBgOverlaps}{Allow background regions to overlap each other.}
 
-\item{orient}{Reverse-complement minus-strand regions (used for promoters).}
+\item{orient}{Reverse-complement minus-strand regions.  In RNA mode,
+when this argument is omitted and the input carries a valid `+`/`-`
+strand column, it defaults to `TRUE`; otherwise it defaults to `FALSE`.}
 
 \item{minSites}{Minimum number of target sequences with a site.}
 
@@ -134,13 +143,24 @@ background cap.}
 \item{scoring}{Enrichment statistic: `"binomial"` (HOMER default) or
 `"hypergeometric"`.}
 
-\item{...}{Additional arguments (ignored).}
+\item{...}{Additional arguments, forwarded to each per-input analysis when
+several region inputs are supplied.}
 }
 \value{
-A [MotifProfilerResult].
+A [MotifProfilerResult], or a [MotifProfilerResultList] when several
+  region inputs are supplied.
 }
 \description{
 This is the main entry point.  It accepts BED files, GTF/GFF annotations,
 `GRanges`, or data frames and performs de novo motif discovery plus known
 motif enrichment against a genome background.
+}
+\details{
+When `regions` is a character vector of several `.bed`/`.bed.gz`
+  files, each file is analysed as an independent experiment: the output of file `i` goes
+  to `file.path(outdir, label_i)`, where `label_i` is the file name without
+  its extension (made unique when two files share a name).  The per-file
+  results are returned together as a [MotifProfilerResultList].  Only BED
+  files are accepted in this multi-file mode; GTF/GFF, FASTA, `GRanges` and
+  data frames remain available as a single input.
 }

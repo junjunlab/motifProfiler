@@ -4,6 +4,7 @@
 \alias{deNovoMotifs}
 \alias{knownMotifs}
 \alias{enrichmentTable}
+\alias{resultList}
 \alias{resultSequences}
 \alias{resultRegions}
 \alias{resultBackground}
@@ -16,6 +17,8 @@ knownMotifs(x, ...)
 
 enrichmentTable(x, ...)
 
+resultList(x, ...)
+
 resultSequences(x, ...)
 
 resultRegions(x, ...)
@@ -25,13 +28,17 @@ resultBackground(x, ...)
 resultParameters(x, ...)
 }
 \arguments{
-\item{x}{A [MotifProfilerResult].}
+\item{x}{A [MotifProfilerResult] or [MotifProfilerResultList].}
 
 \item{...}{Unused.}
 }
 \value{
-The requested slot.
+The requested slot, or a named list of slots for a
+  [MotifProfilerResultList].
 }
 \description{
-Accessors for a MotifProfilerResult
+These accessors also accept a [MotifProfilerResultList].  In that case
+`deNovoMotifs()`, `knownMotifs()` and the other slot extractors return a
+named list with one element per input file, while `enrichmentTable()`
+row-binds the known-motif tables and adds a `sample` column.
 }

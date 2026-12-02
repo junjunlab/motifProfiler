@@ -96,3 +96,52 @@ test_that("findMotifsGenome harmonises chr prefixes", {
   expect_s4_class(res, "MotifProfilerResult")
   expect_equal(length(resultRegions(res)), 30L)
 })
+
+test_that("RNA mode auto-orients valid BED strands", {
+  ref <- genomeRef(example_path("genome.fa"))
+  bed <- tempfile(fileext = ".bed")
+  writeLines(c("chr1\t2000\t2040\tminus\t0\t-",
+               "chr1\t3000\t3040\tplus\t0\t+"), bed)
+  out <- tempfile("mprnaorient")
+  res <- findMotifsGenome(
+    bed, ref, outdir = out, size = "given", rna = TRUE, nomotif = TRUE,
+    noknown = TRUE, N = 10, numBins = 1, len = 6, S = 1, verbose = FALSE
+  )
+  fwd <- extractSequences(ref, asRegions(bed))
+  rc <- as.character(Biostrings::reverseComplement(Biostrings::DNAString(fwd[1])))
+  seqs <- resultSequences(res)
+  expect_equal(unname(seqs[1]), rc)
+  expect_equal(unname(seqs[2]), unname(fwd[2]))
+
+  out2 <- tempfile("mprnaforward")
+  res2 <- findMotifsGenome(
+    bed, ref, outdir = out2, size = "given", rna = TRUE, orient = FALSE,
+    nomotif = TRUE, noknown = TRUE, N = 10, numBins = 1, len = 6, S = 1,
+    verbose = FALSE
+  )
+  expect_equal(unname(resultSequences(res2)[1]), unname(fwd[1]))
+})
+
+test_that("RNA mode scans both strands when BED has no valid strand", {
+  ref <- genomeRef(example_path("genome.fa"))
+  bed3 <- tempfile(fileext = ".bed")
+  writeLines(c("chr1\t2000\t2040\tminus", "chr1\t3000\t3040\tplus"), bed3)
+  out <- tempfile("mprna3")
+  res <- findMotifsGenome(
+    bed3, ref, outdir = out, size = "given", rna = TRUE, nomotif = TRUE,
+    noknown = TRUE, N = 10, numBins = 1, len = 6, S = 1, verbose = FALSE
+  )
+  expect_false(isTRUE(res@parameters$norevopp))
+  fwd <- extractSequences(ref, asRegions(bed3))
+  expect_equal(unname(resultSequences(res)), unname(fwd))
+
+  bed6 <- tempfile(fileext = ".bed")
+  writeLines(c("chr1\t2000\t2040\tminus\t0\t.",
+               "chr1\t3000\t3040\tplus\t0\t."), bed6)
+  out2 <- tempfile("mprna6")
+  res2 <- findMotifsGenome(
+    bed6, ref, outdir = out2, size = "given", rna = TRUE, nomotif = TRUE,
+    noknown = TRUE, N = 10, numBins = 1, len = 6, S = 1, verbose = FALSE
+  )
+  expect_false(isTRUE(res2@parameters$norevopp))
+})

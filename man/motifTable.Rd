@@ -7,12 +7,15 @@
 motifTable(motifs, ...)
 }
 \arguments{
-\item{motifs}{A [MotifList].}
+\item{motifs}{A [MotifList], a [MotifProfilerResult], or a
+[MotifProfilerResultList].}
 
 \item{...}{Unused.}
 }
 \value{
-A data frame with one row per motif.
+A data frame with one row per motif.  For a
+  [MotifProfilerResultList] the tables are row-bound and a `sample` column
+  identifies the input.
 }
 \description{
 Tabulate motifs
