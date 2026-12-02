@@ -1,0 +1,13 @@
+template:
+  bootstrap: 5
+  bootswatch: flatly
+  math-rendering: mathjax
+
+navbar:
+  structure:
+    left: [intro, reference]
+    right: [search]
+  components:
+    intro:
+      text: Get started
+      href: index.html#quick-start

@@ -1,0 +1,8 @@
+chr1	motifProfiler	gene	1000	5000	.	+	.	gene_id "gene1"; gene_name "GeneOne"; gene_biotype "protein_coding";
+chr1	motifProfiler	transcript	1000	5000	.	+	.	gene_id "gene1"; transcript_id "tx1"; gene_name "GeneOne";
+chr1	motifProfiler	exon	1000	1300	.	+	.	gene_id "gene1"; transcript_id "tx1"; exon_number "1";
+chr1	motifProfiler	exon	1400	5000	.	+	.	gene_id "gene1"; transcript_id "tx1"; exon_number "1";
+chr1	motifProfiler	gene	30000	34000	.	-	.	gene_id "gene2"; gene_name "GeneTwo"; gene_biotype "protein_coding";
+chr1	motifProfiler	transcript	30000	34000	.	-	.	gene_id "gene2"; transcript_id "tx2"; gene_name "GeneTwo";
+chr2	motifProfiler	gene	4000	8000	.	+	.	gene_id "gene3"; gene_name "GeneThree"; gene_biotype "protein_coding";
+chr2	motifProfiler	exon	4000	4600	.	+	.	gene_id "gene3"; transcript_id "tx3"; gene_name "GeneThree";

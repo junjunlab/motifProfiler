@@ -1,0 +1,41 @@
+Package: motifProfiler
+Type: Package
+Title: HOMER-Style Motif Discovery and Enrichment for R
+Version: 0.0.1
+Authors@R: person("Zhang Jun", role = c("aut", "cre"),
+    email = "1138976957@qq.com")
+Description: An R and C++ re-implementation of the core functionality of
+    HOMER's findMotifs.pl and findMotifsGenome.pl.  The package discovers
+    de novo motifs and tests known motif enrichment in genomic regions,
+    gene promoters, or FASTA sequences.  Input can be BED, GTF, GFF, GRanges,
+    or in-memory DNA sequences.  Results are returned as S4 objects and can
+    be plotted directly with ggplot2-based logo, enrichment, heatmap, and
+    site plots.
+License: GPL-3
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports:
+    methods,
+    stats,
+    utils,
+    grDevices,
+    graphics,
+    ggplot2,
+    Rcpp (>= 1.0.0),
+    Biostrings,
+    IRanges,
+    S4Vectors,
+    GenomicRanges,
+    GenomeInfoDb,
+    Rsamtools
+LinkingTo: Rcpp
+Suggests:
+    testthat (>= 3.0.0),
+    universalmotif,
+    ggseqlogo,
+    patchwork
+NeedsCompilation: yes
+ByteCompile: true
+RoxygenNote: 7.3.3
+Config/testthat/edition: 3
+LazyData: true

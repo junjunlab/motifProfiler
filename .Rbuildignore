@@ -1,0 +1,12 @@
+^_ref$
+^_tools$
+^_scratch$
+^data-raw$
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.git$
+^motifProfiler\.Rcheck$
+^.*\.tar\.gz$
+^docs$
+^_pkgdown\.yml$
+^manual$

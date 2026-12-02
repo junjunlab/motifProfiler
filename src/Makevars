@@ -1,0 +1,5 @@
+# C++17 is the default for this R toolchain.  OpenMP is optional: when the
+# toolchain provides SHLIB_OPENMP_CXXFLAGS the hot scan loops run in parallel;
+# otherwise the #pragma omp lines are ignored and the code stays serial.
+PKG_CXXFLAGS = $(SHLIB_OPENMP_CXXFLAGS)
+PKG_LIBS = $(SHLIB_OPENMP_CXXFLAGS) -lz

@@ -1,0 +1,12 @@
+_ref/
+_tools/
+_scratch/
+*.o
+*.so
+*.dll
+*.Rcheck/
+motifProfiler_*.tar.gz
+src/*.o
+src/*.dll
+.Rhistory
+.RData
