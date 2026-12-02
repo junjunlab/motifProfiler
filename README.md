@@ -7,6 +7,7 @@
 ![Version](https://img.shields.io/badge/version-0.0.1-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 ![HOMER compatible](https://img.shields.io/badge/HOMER-compatible-orange)
+[![pkgdown](https://img.shields.io/badge/docs-pkgdown-blue.svg)](https://junjunlab.github.io/motifProfiler/)
 
 `motifProfiler` is an R/C++ re-implementation of the core motif-discovery
 workflow of [HOMER](http://homer.ucsd.edu/homer/). It provides R-native
