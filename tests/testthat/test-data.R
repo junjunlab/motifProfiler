@@ -1,11 +1,16 @@
 test_that("bundled peak data are available", {
   data("POU5F1_peaks", package = "motifProfiler")
   data("NR2F1_peaks", package = "motifProfiler")
+  data("GSE162199_heLa_m6A_peaks", package = "motifProfiler")
 
   expect_s4_class(POU5F1_peaks, "GRanges")
   expect_s4_class(NR2F1_peaks, "GRanges")
   expect_equal(length(POU5F1_peaks), 5029L)
   expect_equal(length(NR2F1_peaks), 38754L)
+  expect_s4_class(GSE162199_heLa_m6A_peaks, "GRanges")
+  expect_equal(length(GSE162199_heLa_m6A_peaks), 22989L)
+  expect_true(all(BiocGenerics::width(GSE162199_heLa_m6A_peaks) > 0))
   expect_true(all(c("name", "score") %in% names(S4Vectors::mcols(POU5F1_peaks))))
   expect_true(all(c("name", "score") %in% names(S4Vectors::mcols(NR2F1_peaks))))
+  expect_true(all(c("name", "score") %in% names(S4Vectors::mcols(GSE162199_heLa_m6A_peaks))))
 })

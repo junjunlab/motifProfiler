@@ -97,8 +97,13 @@ files:
 ```r
 data(POU5F1_peaks)   # 5,029 POU5F1 IDR peaks (H1, GRCh38)
 data(NR2F1_peaks)    # 38,754 NR2F1 IDR peaks (K562, GRCh38)
+data(GSE162199_heLa_m6A_peaks)  # 22,989 HeLa m6A peaks (GSE162199, GRCh38)
 
 findMotifsGenome(POU5F1_peaks, "hg38.fa", outdir = "pou5f1_motifs")
+
+# RNA / m6A mode
+findMotifsGenome(GSE162199_heLa_m6A_peaks, "hg38.fa", outdir = "m6a_motifs",
+                 rna = TRUE, len = c(6, 8), noknown = TRUE)
 ```
 
 Raw files live under `inst/extdata/peaks/` and can be located with
@@ -261,8 +266,9 @@ as_ggseqlogo(m)                        # ggseqlogo::ggseqlogo
 
 * `inst/extdata/motifs/known.motifs` — HOMER `known.motifs` (1,049 PWMs).
 * `inst/extdata/motifs/known.rna.motifs` — HOMER RNA motif library.
-* `inst/extdata/peaks/` — POU5F1 (H1) and NR2F1 (K562) GRCh38 BED files,
-  also available as `data(POU5F1_peaks)` / `data(NR2F1_peaks)`.
+* `inst/extdata/peaks/` — POU5F1 (H1), NR2F1 (K562), and HeLa m6A
+  (GSE162199) GRCh38 BED files, also available as `data(POU5F1_peaks)`,
+  `data(NR2F1_peaks)`, and `data(GSE162199_heLa_m6A_peaks)`.
 * `inst/extdata/example/` — a small synthetic genome, BED, and GTF used by the
   unit tests and examples.
 

@@ -26,3 +26,19 @@
 #' @source Example peaks bundled with motifProfiler; GRCh38/hg38 coordinates.
 #' @seealso [findMotifsGenome()]
 "NR2F1_peaks"
+
+
+#' HeLa m6A peaks (GSE162199, GRCh38)
+#'
+#' m6A peak calls from HeLa cells (GSE162199), bundled as an example for
+#' RNA motif analysis with [findMotifsGenome()].  Coordinates are 1-based
+#' (BED-style intervals converted by `readBED()`).
+#'
+#' @format A `GRanges` object with 22,989 ranges and 2 metadata columns:
+#' \describe{
+#'   \item{name}{Peak name from the BED file.}
+#'   \item{score}{BED score column.}
+#' }
+#' @source GSE162199 HeLa m6A peaks; GRCh38/hg38 coordinates.
+#' @seealso [findMotifsGenome()]
+"GSE162199_heLa_m6A_peaks"

@@ -21,8 +21,12 @@ readBED <- function(file, ...) {
   lines <- lines[nzchar(lines) & !grepl("^(#|track|browser)", lines)]
   if (!length(lines)) stop("BED file is empty: ", file, call. = FALSE)
   header <- NULL
-  if (grepl("^chrom", lines[1], ignore.case = TRUE)) {
-    header <- strsplit(lines[1], "\t", fixed = TRUE)[[1]]
+  first <- strsplit(lines[1], "\t", fixed = TRUE)[[1]]
+  if (length(first) >= 3L &&
+      grepl("^(chrom|chr)$", first[1], ignore.case = TRUE) &&
+      grepl("^start", first[2], ignore.case = TRUE) &&
+      grepl("^end", first[3], ignore.case = TRUE)) {
+    header <- first
     lines <- lines[-1]
   }
   fields <- strsplit(lines, "\t", fixed = TRUE)
@@ -31,6 +35,11 @@ readBED <- function(file, ...) {
   mat <- matrix("", nrow = length(fields), ncol = ncol)
   for (i in seq_along(fields)) {
     mat[i, seq_along(fields[[i]])] <- fields[[i]]
+  }
+  if (!is.null(header) && ncol == length(header) + 1L &&
+      all(grepl("^[0-9]+$", mat[, 1])) && any(grepl("^chr", mat[, 2]))) {
+    mat <- mat[, -1, drop = FALSE]
+    ncol <- ncol - 1L
   }
   cn <- if (!is.null(header) && length(header) >= 3L) {
     header
