@@ -29,18 +29,29 @@ equivalents of `findMotifsGenome.pl` and `findMotifs.pl`:
 
 ## Installation
 
-The package needs a C++17 compiler. From the package directory:
+The package needs a C++17 compiler.
+
+Install the development version directly from GitHub:
 
 ```r
 # install.packages("remotes")
-remotes::install_local("motifProfiler_0.0.1")
+remotes::install_github("junjunlab/motifProfiler")
 ```
 
-or
+Or install from a local clone/checkout (the repository root is the package):
+
+```r
+remotes::install_local(".")
+# or: devtools::install(".")
+```
 
 ```sh
-R CMD INSTALL motifProfiler_0.0.1
+R CMD INSTALL .
 ```
+
+A pre-built source tarball is available from the repository's
+[Releases](https://github.com/junjunlab/motifProfiler/releases) page, or can be
+built with `R CMD build .`.
 
 ## Large or compressed genomes
 
